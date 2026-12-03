@@ -67,11 +67,19 @@
   (salted fingerprint in /data).
 - **Scene trigger**: new message id at a stop, active, its start or its last change known and within 24 h; the first
   read only learns; 10 events per read at most; ids kept 7 days (500 at most) in /data and saved before the events.
-- **Mutation** (milestone 1): 43 mutants of the guards in `scripts/mutants.json`, run one at a time with
+- **Mutation** (milestone 1): 43 mutants of the guards (51 after review r1) in `scripts/mutants.json`, run one at a time with
   `scripts/mutants.mjs` (copy of the repository, node_modules copied, baseline first): all killed. The 7 survivors of
   the first run got a test (a quota day after tomorrow, the last pause check before a request, the button without a
   refusal 60 s after a request, a key change with the same refused print, a shorter pause, a refusal held in memory
   only through the merge of /data).
+- **Review r1** (lot 26): a `planRtTs` that is there but unreadable (text, Unix number) refuses the board
+  (`format`); without any `planRtTs` nothing proves the feed is old and the board is published. A 200 without
+  `Departure` is an empty board only with `SVC_NO_RESULT` or a HAFAS mark (`serverVersion`, `dialectVersion`,
+  `planRtTs`), else `format`, never an answer of the RMV (no `answered()`). The count of a key used before comes
+  back the same day (A, B, A; 4 kept in `quota.others`). A count out of bounds in /data = /data unreadable; while
+  it is, a reserve of 200 a day and 40 an hour (the status says so). API_AUTH/API_QUOTA in a 200 without `Date`
+  count. A 400 with a code other than `SVC_LOC` (`SVC_*`, `API_*`) holds that stop only (30 min), no pause of the
+  key; to confirm with the real code. 8 mutants added (51 in all).
 - **Audit**: `ws` 8.23.1 in the lock (advisory GHSA-37g9-w4hg-h9qr on ws < 8.22.3, through the SDK).
 - **Not done in 0.1.0**: `himsearch`, the location search in the configuration, arrivals, journey details.
 - **Base**: the structure and the guards of gladys-chicago-transit 0.1.1 (same author), adapted.

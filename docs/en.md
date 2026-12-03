@@ -55,7 +55,8 @@ departure (read 08:16)", never a number left behind. A cancelled departure is
 not a departure: it is counted apart in the summary. A failed, stale or
 unreadable read publishes **nothing** (no 0): the configuration page says why
 and since when. When the real-time data of the RMV has not changed for 15
-minutes (`planRtTs`), nothing is published either.
+minutes (`planRtTs`), or when that stamp is there but cannot be read, nothing is published
+either (without any stamp, nothing proves the feed is old: the board is published).
 
 The scene trigger **New RMV disruption at a stop** fires once for a message
 seen for the first time at a watched stop, when it started or changed within

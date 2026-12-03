@@ -311,6 +311,8 @@ export function readDeparture(item) {
 
 /** Codes of a request the RMV could not place: the stop id is unknown or wrong. */
 const STOP_UNKNOWN = /^SVC_LOC/;
+/** Fields that mark an answer of the timetable server (HAFAS) without `Departure`. */
+const HAFAS_MARKS = ['serverVersion', 'dialectVersion', 'planRtTs'];
 /** No departure in the window: an empty board. */
 const NO_RESULT = /^SVC_NO_RESULT$/;
 
@@ -344,6 +346,11 @@ export function readBoard(json) {
     if (kind === 'empty') return { ok: true, departures: [], messages: [], realtimeAt: null };
     return { ok: false, kind, code };
   }
+  // Without `Departure`, an object is an empty board only when it carries a mark of
+  // a HAFAS answer; any other JSON (a gateway's error page) is not an answer.
+  if (json.Departure === undefined && !HAFAS_MARKS.some((mark) => json[mark] !== undefined)) {
+    return { ok: false, kind: 'format' };
+  }
   const list = readList(json.Departure);
   const boardMessages = readList(
     json.Message ?? (isObject(json.Messages) ? json.Messages.Message : null),
@@ -361,13 +368,16 @@ export function readBoard(json) {
     if (message) messages.push(message);
   }
   let realtimeAt = null;
-  if (typeof json.planRtTs === 'string') {
-    const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(
-      json.planRtTs,
-    )
-      ? Date.parse(json.planRtTs)
-      : NaN;
-    realtimeAt = Number.isFinite(at) ? at : null;
+  if (json.planRtTs !== undefined) {
+    // Present but unreadable (a text, a Unix number, another shape): nothing proves
+    // the feed is fresh, so nothing is published.
+    const at =
+      typeof json.planRtTs === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(json.planRtTs)
+        ? Date.parse(json.planRtTs)
+        : NaN;
+    if (!Number.isFinite(at)) return { ok: false, kind: 'format' };
+    realtimeAt = at;
   }
   return { ok: true, departures, messages, realtimeAt };
 }

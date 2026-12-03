@@ -256,5 +256,53 @@
     "file": "src/app.js",
     "from": "    return `${part('a')}${part('b')}`;",
     "to": "    return `${part('a')}${part('a')}`;"
+  },
+  {
+    "name": "unreadable stamp published as fresh",
+    "file": "src/rmv.js",
+    "from": "    if (!Number.isFinite(at)) return { ok: false, kind: 'format' };\n",
+    "to": ""
+  },
+  {
+    "name": "any JSON object without Departure is an empty board",
+    "file": "src/rmv.js",
+    "from": "json.Departure === undefined && !HAFAS_MARKS.some((mark) => json[mark] !== undefined)",
+    "to": "false"
+  },
+  {
+    "name": "quota out of bounds thrown away, not unreadable",
+    "file": "src/app.js",
+    "from": "if (!inside(q.count, 2 * RMV_DAILY_LIMIT) || !inside(q.hourCount, 2 * HOURLY_CAP)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "count of a key back from 0 (A, B, A)",
+    "file": "src/app.js",
+    "from": "const back = (q?.others ?? []).find((entry) => entry.key === print);",
+    "to": "const back = undefined;"
+  },
+  {
+    "name": "no reserve with /data unreadable",
+    "file": "src/app.js",
+    "from": "const lost = this.storeStatus === 'unreadable';",
+    "to": "const lost = false;"
+  },
+  {
+    "name": "hourly reserve ignored with /data unreadable",
+    "file": "src/app.js",
+    "from": "const hourlyLimit = lost ? Math.min(HOURLY_CAP, FALLBACK_HOURLY) : HOURLY_CAP;",
+    "to": "const hourlyLimit = HOURLY_CAP;"
+  },
+  {
+    "name": "refusal without Date header ignored",
+    "file": "src/app.js",
+    "from": "if (!coded.ok && ['key_refused', 'quota'].includes(coded.kind)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "400 of one stop pauses every stop",
+    "file": "src/app.js",
+    "from": "const ofTheStop = result.status === 400 && ['server', 'api_error'].includes(result.kind);",
+    "to": "const ofTheStop = false;"
   }
 ]

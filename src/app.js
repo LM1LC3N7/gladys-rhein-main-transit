@@ -41,6 +41,8 @@ import {
   DAY,
   FEATURES,
   FRESH_MESSAGE,
+  FALLBACK_DAILY,
+  FALLBACK_HOURLY,
   HOURLY_CAP,
   MINUTE,
   MISSING_RETRY,
@@ -91,6 +93,39 @@ const MESSAGE_ID = /^[\w:.\-#]{1,80}$/;
 const isTime = (value) => Number.isFinite(value) && value > 0;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}$/;
+/** Counts of the keys used before the current one, kept the same day (A, B, A). */
+const OTHERS_MAX = 4;
+
+/**
+ * One count of /data: `{ bad: true }` when its numbers are out of bounds (the
+ * file cannot be trusted), `{ quota: null }` when it is not usable, else
+ * `{ quota }`.
+ */
+function readQuotaEntry(q, tomorrow) {
+  if (!q || typeof q !== 'object' || Array.isArray(q) || Object.keys(q).length === 0) {
+    return { quota: null };
+  }
+  const inside = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  if (!inside(q.count, 2 * RMV_DAILY_LIMIT) || !inside(q.hourCount, 2 * HOURLY_CAP)) {
+    return { bad: true };
+  }
+  if (
+    typeof q.day === 'string' &&
+    DAY_PATTERN.test(q.day) &&
+    // A day after tomorrow is not believed (a wrong clock wrote it).
+    q.day <= tomorrow &&
+    typeof q.hour === 'string' &&
+    HOUR_PATTERN.test(q.hour) &&
+    q.hour.slice(0, 10) <= tomorrow &&
+    typeof q.key === 'string' &&
+    KEY_PRINT.test(q.key)
+  ) {
+    return {
+      quota: { day: q.day, count: q.count, hour: q.hour, hourCount: q.hourCount, key: q.key },
+    };
+  }
+  return { quota: null };
+}
 
 export class RmvApp {
   constructor({
@@ -446,33 +481,29 @@ export class RmvApp {
     const tomorrow = berlinDay(wall + DAY);
     const thisHour = berlinHour(wall);
     const q = object(data.quota);
-    if (
-      typeof q.day === 'string' &&
-      DAY_PATTERN.test(q.day) &&
-      // A day after tomorrow is not believed (a wrong clock wrote it).
-      q.day <= tomorrow &&
-      Number.isInteger(q.count) &&
-      q.count >= 0 &&
-      q.count <= 2 * RMV_DAILY_LIMIT &&
-      typeof q.hour === 'string' &&
-      HOUR_PATTERN.test(q.hour) &&
-      q.hour.slice(0, 10) <= tomorrow &&
-      Number.isInteger(q.hourCount) &&
-      q.hourCount >= 0 &&
-      q.hourCount <= 2 * HOURLY_CAP &&
-      typeof q.key === 'string' &&
-      KEY_PRINT.test(q.key)
-    ) {
-      const quota = { ...q };
-      if (quota.day < today) Object.assign(quota, { day: today, count: 0 });
-      if (quota.hour < thisHour) Object.assign(quota, { hour: thisHour, hourCount: 0 });
-      persisted.quota = {
-        day: quota.day,
-        count: quota.count,
-        hour: quota.hour,
-        hourCount: quota.hourCount,
-        key: quota.key,
-      };
+    const main = readQuotaEntry(q, tomorrow);
+    const others = Array.isArray(q.others) ? q.others.slice(0, OTHERS_MAX) : [];
+    const kept = others.map((entry) => readQuotaEntry(entry, tomorrow));
+    // A count out of bounds: /data cannot be trusted, read as unreadable (the
+    // low reserve applies), never thrown away as a count from 0.
+    if (main.bad || kept.some((entry) => entry.bad)) {
+      return { status: 'unreadable', persisted: this.emptyState() };
+    }
+    const fresh = (quota) => {
+      const next = { ...quota };
+      if (next.day < today) Object.assign(next, { day: today, count: 0 });
+      if (next.hour < thisHour) Object.assign(next, { hour: thisHour, hourCount: 0 });
+      return next;
+    };
+    if (main.quota) {
+      persisted.quota = fresh(main.quota);
+      const seen = new Set([main.quota.key]);
+      persisted.quota.others = [];
+      for (const entry of kept) {
+        if (!entry.quota || seen.has(entry.quota.key)) continue;
+        seen.add(entry.quota.key);
+        persisted.quota.others.push(fresh(entry.quota));
+      }
     }
     if (typeof data.refused === 'string' && /^[0-9a-f]{4}$/.test(data.refused)) {
       persisted.refused = data.refused;
@@ -556,6 +587,12 @@ export class RmvApp {
         hour: thisHour,
         hourCount: Math.max(hourCount(mem.quota, before), hourCount(file.quota, print)),
         key: print,
+        others: [...(file.quota?.others ?? []), ...(mem.quota?.others ?? [])]
+          .filter(
+            (entry, i, all) =>
+              entry.key !== print && all.findIndex((e) => e.key === entry.key) === i,
+          )
+          .slice(0, OTHERS_MAX),
       };
       if (mem.refused && mem.refused === refusedBefore) file.refused = this.refusedPrint(key);
       else if (this.accepted === key) {
@@ -815,7 +852,19 @@ export class RmvApp {
     const print = this.keyPrint(this.config.key);
     let q = this.persisted.quota;
     if (!q || q.key !== print) {
-      q = { day, count: 0, hour, hourCount: 0, key: print };
+      // The count of a key used earlier the same day comes back with it (A, B, A).
+      const others = (q?.others ?? []).filter((entry) => entry.key !== print);
+      const back = (q?.others ?? []).find((entry) => entry.key === print);
+      if (q)
+        others.unshift({
+          day: q.day,
+          count: q.count,
+          hour: q.hour,
+          hourCount: q.hourCount,
+          key: q.key,
+        });
+      q = back ?? { day, count: 0, hour, hourCount: 0, key: print };
+      q.others = others.slice(0, OTHERS_MAX);
       this.persisted.quota = q;
     }
     // A date before today starts a new day; a later one (the clock went back)
@@ -832,8 +881,14 @@ export class RmvApp {
    */
   async keyedCall(url, gen) {
     const q = this.quotaFor();
-    if (q.count >= this.config.dailyBudget) return { ok: false, kind: 'budget' };
-    if (q.hourCount >= HOURLY_CAP) return { ok: false, kind: 'hourly' };
+    // /data unreadable: the counts are not known, a low reserve stands in.
+    const lost = this.storeStatus === 'unreadable';
+    const dailyLimit = lost
+      ? Math.min(this.config.dailyBudget, FALLBACK_DAILY)
+      : this.config.dailyBudget;
+    const hourlyLimit = lost ? Math.min(HOURLY_CAP, FALLBACK_HOURLY) : HOURLY_CAP;
+    if (q.count >= dailyLimit) return { ok: false, kind: 'budget' };
+    if (q.hourCount >= hourlyLimit) return { ok: false, kind: 'hourly' };
     q.count += 1;
     q.hourCount += 1;
     // Not written (the status says so): a restart may count the day from less.
@@ -879,7 +934,9 @@ export class RmvApp {
     } finally {
       this.inflight = null;
     }
-    if (!result.ok && ['rate', 'server', 'http', 'api_error'].includes(result.kind)) {
+    // A 400 with a code of its own concerns the stop asked, not the key: no pause of the others.
+    const ofTheStop = result.status === 400 && ['server', 'api_error'].includes(result.kind);
+    if (!result.ok && !ofTheStop && ['rate', 'server', 'http', 'api_error'].includes(result.kind)) {
       this.startPause(result);
       if (gen !== this.gen) await this.persist();
     }
@@ -929,12 +986,18 @@ export class RmvApp {
     return !!entry && mono - entry.mono < MISSING_RETRY - 5 * SECOND;
   }
 
-  setMissing(watch) {
+  /** `stop_missing` (unknown id) or the kind of a 400 with another code: that stop only. */
+  setMissing(watch, kind = 'stop_missing') {
     this.missing.set(watchKey(watch), {
       fingerprint: this.fingerprint(watch),
       mono: this.monotonic(),
+      kind,
     });
-    this.logger.warn(`Watch ${watchKey(watch)}: the RMV does not know its id`);
+    this.logger.warn(
+      kind === 'stop_missing'
+        ? `Watch ${watchKey(watch)}: the RMV does not know its id`
+        : `Watch ${watchKey(watch)}: the RMV answered 400 (${kind}), asked again later`,
+    );
   }
 
   learn(watch, name) {
@@ -965,7 +1028,9 @@ export class RmvApp {
         continue;
       }
       if (this.isMissing(watch, this.monotonic())) {
-        this.recordFailure(watch, { kind: 'stop_missing' });
+        this.recordFailure(watch, {
+          kind: this.missing.get(watchKey(watch)).kind ?? 'stop_missing',
+        });
         continue;
       }
       const url = boardUrl(this.config.key, watch.id, this.config.rmvLanguage, this.urls.board);
@@ -976,6 +1041,14 @@ export class RmvApp {
       if (answer.ok) {
         fresh = this.freshness(answer);
         read = fresh.kind ? fresh : readBoard(answer.json);
+        if (fresh.kind === 'no_date') {
+          // A refusal or a spent quota is told by its code, with or without a `Date`.
+          const coded = readBoard(answer.json);
+          if (!coded.ok && ['key_refused', 'quota'].includes(coded.kind)) {
+            read = coded;
+            fresh = { at: null };
+          }
+        }
       } else if (['key_refused', 'quota', 'stop_missing'].includes(answer.kind)) {
         // An error code the RMV gave outside a 200: the key reached the RMV.
         fresh = { at: null };
@@ -985,6 +1058,9 @@ export class RmvApp {
         if (fresh && !fresh.kind) this.apiFailure(read);
         // An unknown stop never lifts a refusal: the RMV may check the stop first.
         if (read.kind === 'stop_missing') this.setMissing(watch);
+        else if (read.status === 400 && ['server', 'api_error'].includes(read.kind)) {
+          this.setMissing(watch, read.kind);
+        }
         this.recordFailure(watch, read);
         continue;
       }
@@ -1289,8 +1365,8 @@ export class RmvApp {
     }
     if (this.storeStatus === 'unreadable') {
       push(
-        'The state file of /data is unreadable: left untouched, the integration runs from memory (requests of the day counted from 0).',
-        "Le fichier d'état de /data est illisible : laissé tel quel, l'intégration tourne en mémoire (requêtes du jour comptées depuis 0).",
+        `The state file of /data is unreadable: left untouched, the integration runs from memory (requests limited to ${FALLBACK_DAILY} a day and ${FALLBACK_HOURLY} an hour until it is readable).`,
+        `Le fichier d'état de /data est illisible : laissé tel quel, l'intégration tourne en mémoire (requêtes limitées à ${FALLBACK_DAILY} par jour et ${FALLBACK_HOURLY} par heure tant qu'il est illisible).`,
       );
     }
     const message = {};
@@ -1334,7 +1410,7 @@ export function classify(answer) {
   if (kind === 'quota') return { ok: false, kind, status, serverDate };
   if (answer.kind !== 'http') return answer;
   if (kind === 'stop_missing') return { ok: false, kind, status, serverDate };
-  if (kind === 'empty') return { ok: true, json: {}, serverDate };
+  if (kind === 'empty') return { ok: true, json: { errorCode: 'SVC_NO_RESULT' }, serverDate };
   if (kind === 'server') return { ok: false, kind: 'server', status, serverDate };
   return { ok: false, kind: 'api_error', status, serverDate };
 }

@@ -60,7 +60,8 @@ suivant (lu à 08:16) », jamais un nombre laissé en place. Un départ supprim�
 n'est pas un départ : il est compté à part dans le résumé. Une lecture en
 échec, périmée ou illisible ne publie **rien** (pas de 0) : la page de
 configuration dit pourquoi et depuis quand. Quand les données temps réel du RMV
-n'ont pas changé depuis 15 minutes (`planRtTs`), rien n'est publié non plus.
+n'ont pas changé depuis 15 minutes (`planRtTs`), ou que ce repère est là mais illisible, rien
+n'est publié non plus (sans repère, rien ne prouve que le flux est vieux : le tableau est publié).
 
 Le déclencheur de scène **Nouvelle perturbation RMV à un arrêt** part une fois
 pour un message vu pour la première fois à un arrêt suivi, s'il a commencé ou

@@ -240,7 +240,18 @@ test('a board: a list of one as an object, empty, messages of the board, the rea
   );
   assert.equal(readBoard(board(now, 'x')).kind, 'format');
   assert.equal(readBoard([]).kind, 'format');
-  assert.equal(readBoard(board(now, [], { planRtTs: 'yesterday' })).realtimeAt, null);
+  // A real-time stamp that cannot be read proves nothing about the feed: never published as fresh.
+  for (const planRtTs of ['yesterday', 1764740000, '1764740000', null, {}, '']) {
+    assert.equal(readBoard(board(now, [], { planRtTs })).kind, 'format', JSON.stringify(planRtTs));
+  }
+  // No stamp at all: nothing says the feed is old (the board is read).
+  assert.equal(readBoard({ Departure: [] }).ok, true);
+  // A JSON object without `Departure` is an empty board only with a mark of the timetable server.
+  for (const body of [{ message: 'Service Unavailable' }, {}, { errorText: 'x' }]) {
+    assert.equal(readBoard(body).kind, 'format', JSON.stringify(body));
+  }
+  assert.equal(readBoard({ dialectVersion: '2.39' }).ok, true);
+  assert.equal(readBoard({ planRtTs: 'x', serverVersion: '2.39' }).kind, 'format');
   // An error in a 200.
   assert.deepEqual(readBoard({ errorCode: 'API_AUTH', errorText: KEY }), {
     ok: false,

@@ -372,3 +372,69 @@ test('the scene trigger: flapping, a storm of 40, a start in the future or unkno
   await s.wait(120 * SECOND);
   assert.equal(disruptionEvents(s.fake).length, 10);
 });
+
+test('a stamp that cannot be read, or a JSON page without departures: nothing published, pause and refusal untouched', async (t) => {
+  let mode = 'ok';
+  const s = await setup({
+    api: createApi((call, api) => {
+      const now = api.clock.now();
+      if (mode === 'text') return board(now, [departure(now, 4)], { planRtTs: 'garbage' });
+      if (mode === 'unix') {
+        return board(now, [departure(now, 4)], { planRtTs: Math.floor(now / 1000) - 7200 });
+      }
+      if (mode === 'page') return { message: 'Service Unavailable' };
+      return board(now, [departure(now, 4)]);
+    }),
+  });
+  t.after(() => s.app.stop());
+  let answered = 0;
+  const inner = s.app.answered.bind(s.app);
+  s.app.answered = () => {
+    answered += 1;
+    inner();
+  };
+  await s.begin();
+  assert.equal(answered, 1);
+  const before = published(s.fake, S(FEATURES.NEXT)).length;
+  assert.equal(before, 1);
+  for (const [bad, expect] of [
+    ['text', /not readable/],
+    ['unix', /not readable/],
+    ['page', /not readable/],
+  ]) {
+    mode = bad;
+    await s.wait(120 * SECOND);
+    assert.equal(published(s.fake, S(FEATURES.NEXT)).length, before, bad);
+    assert.match(statusEn(s.fake), expect, bad);
+    assert.equal(answered, 1, `${bad}: not an answer of the RMV`);
+    assert.equal(s.store.data.pause, null, bad);
+    assert.equal(s.store.data.refused, null, bad);
+  }
+  mode = 'ok';
+  await s.wait(120 * SECOND);
+  assert.equal(answered, 2);
+});
+
+test('a 400 of a stop with another code than SVC_LOC pauses that stop only', async () => {
+  for (const [code, expect] of [
+    ['SVC_ODD', /server error/],
+    ['API_PARAM', /refused the request/],
+  ]) {
+    const s = await setup({
+      config: { ...HOME, stop2_id: '3000001' },
+      api: createApi((call, api) =>
+        call.stop === '3000010' ? apiError(code, 400) : defaultWorld(call, api),
+      ),
+    });
+    await s.begin();
+    const first = () => s.api.calls.filter((c) => c.stop === '3000010').length;
+    await s.wait(10 * MINUTE);
+    assert.equal(first(), 1, `${code}: asked again only after 30 min`);
+    assert.ok(s.api.count() - first() >= 4, `${code}: the other stop goes on`);
+    assert.equal(s.store.data.pause, null, code);
+    assert.equal(s.store.data.refused, null, code);
+    assert.deepEqual(published(s.fake, S(FEATURES.DEPARTURES)), []);
+    assert.match(statusEn(s.fake), expect, code);
+    await s.app.stop();
+  }
+});

@@ -52,6 +52,9 @@ export const BUDGET_MIN = 200;
 export const BUDGET_MAX = RMV_DAILY_LIMIT;
 /** Requests per Berlin clock hour at most (90 % of the RMV limit). */
 export const HOURLY_CAP = 540;
+/** With /data unreadable the counts are unknown: a low reserve per day and per hour. */
+export const FALLBACK_DAILY = 200;
+export const FALLBACK_HOURLY = 40;
 /** The planned rounds use at most this share of the budget (room for the button). */
 export const BUDGET_SHARE = 0.9;
 

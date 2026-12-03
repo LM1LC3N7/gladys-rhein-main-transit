@@ -198,13 +198,14 @@ test('API_AUTH with HTTP 400 or 5xx, a 401 or 403 without it: never a refusal, a
     ['403 JSON without code', () => json({ message: 'Forbidden' }, { status: 403 }), 'http'],
     ['400 API_AUTH', () => apiError('API_AUTH', 400), 'http'],
     ['500 API_AUTH', () => apiError('API_AUTH', 500), 'server'],
-    ['400 API_PARAM', () => apiError('API_PARAM', 400), 'api_error'],
+    // A 400 with a code of its own is the stop's (see app.test.js): no pause of the key.
+    ['400 API_PARAM', () => apiError('API_PARAM', 400), null],
   ]) {
     const s = await setup({ api: createApi(answer) });
     await s.begin();
     await s.app.stop();
     assert.equal(s.store.data.refused, null, name);
-    assert.equal(s.store.data.pause.kind, kind, name);
+    assert.equal(s.store.data.pause?.kind ?? null, kind, name);
     assert.doesNotMatch(statusEn(s.fake), /refused the access key/, name);
     t.diagnostic(`${name}: ok`);
   }
@@ -338,7 +339,7 @@ test('the key never reaches the logs, /data, the status nor Gladys, even when th
   const api = createApi((call, a) => {
     n += 1;
     if (n === 1) return 'network';
-    if (n === 2) return apiError('API_PARAM', 400);
+    if (n === 2) return apiError('API_PARAM', 500);
     if (n === 3) return apiError('API_AUTH', 401);
     return defaultWorld(call, a);
   });
@@ -674,4 +675,74 @@ test('the last check before a request: a pause started meanwhile holds it', asyn
   await s.wait(3 * SECOND);
   assert.deepEqual(await job, { ok: false, kind: 'paused' });
   assert.equal(s.api.count(), before);
+});
+
+test('A then B then A: the count of A comes back the same day, through /data too', async (t) => {
+  const { salt, print, app } = await printOf();
+  let other = 'abcdef0123456789';
+  for (let i = 0; app.keyPrint(other) === print; i += 1) other = `abcdef012345678${i}`;
+  const store = createMemoryStore({ salt, quota: quota(print, { count: 3900, hourCount: 3 }) });
+  const s = await setup({ store, config: { ...HOME, access_key: KEY, refresh_seconds: '900' } });
+  t.after(() => s.app.stop());
+  s.app.load();
+  s.app.config = { ...s.app.config, key: other };
+  assert.equal(s.app.quotaFor().count, 0);
+  s.app.config = { ...s.app.config, key: KEY };
+  assert.equal(s.app.quotaFor().count, 3900);
+  // Through /data: B in use, A kept aside, read back.
+  s.app.config = { ...s.app.config, key: other };
+  s.app.quotaFor().count = 5;
+  const read = s.app.readStore.call(
+    Object.assign(Object.create(s.app), {
+      store: createMemoryStore(JSON.parse(JSON.stringify(s.app.persisted))),
+    }),
+  );
+  assert.equal(read.persisted.quota.others[0].count, 3900);
+  s.app.config = { ...s.app.config, key: KEY };
+  assert.equal(s.app.quotaFor().count, 3900);
+});
+
+test('a quota out of bounds in /data reads as an unreadable /data: a low reserve, never a count from 0', async (t) => {
+  const { salt, print } = await printOf();
+  for (const bad of [{ count: 99999 }, { hourCount: 5000 }, { count: -1 }, { count: 1.5 }]) {
+    const store = createMemoryStore({ salt, quota: quota(print, bad) });
+    const s = await setup({ store, config: { ...HOME, refresh_seconds: '60' } });
+    await s.begin();
+    assert.equal(s.app.storeStatus, 'unreadable', JSON.stringify(bad));
+    await s.app.stop();
+  }
+  // The reserve: 40 requests in the Berlin hour (08:14 to 09:00), 200 a day.
+  const store = createMemoryStore({ salt, quota: quota(print, { count: 99999 }) });
+  const s = await setup({ store, config: { ...HOME, refresh_seconds: '60' } });
+  t.after(() => s.app.stop());
+  await s.begin();
+  await s.wait(44 * MINUTE);
+  assert.equal(s.api.count(), 40);
+  assert.match(statusEn(s.fake), /limited to 200 a day and 40 an hour/);
+  assert.match(statusEn(s.fake), /hourly cap of the key is reached/);
+});
+
+test('API_AUTH or API_QUOTA in a 200 without a Date header still refuses the key or pauses', async () => {
+  for (const [code, check] of [
+    ['API_AUTH', (st) => assert.ok(st.refused)],
+    ['API_QUOTA', (st) => assert.equal(st.pause.kind, 'quota')],
+  ]) {
+    const api = createApi(() =>
+      json({ errorCode: code, errorText: `denied ${KEY}` }, { date: null }),
+    );
+    api.fetch = (
+      (inner) =>
+      async (...args) => {
+        const r = await inner(...args);
+        r.headers.delete('date');
+        return r;
+      }
+    )(api.fetch);
+    const s = await setup({ api });
+    await s.begin();
+    await s.wait(10 * MINUTE);
+    check(s.store.data);
+    assert.equal(s.api.count(), 1, code);
+    await s.app.stop();
+  }
 });
