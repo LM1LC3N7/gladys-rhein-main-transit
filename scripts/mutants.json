@@ -1,0 +1,260 @@
+[
+  {
+    "name": "budget of the day not checked",
+    "file": "src/app.js",
+    "from": "    if (q.count >= this.config.dailyBudget) return { ok: false, kind: 'budget' };\n",
+    "to": ""
+  },
+  {
+    "name": "hourly cap not checked",
+    "file": "src/app.js",
+    "from": "    if (q.hourCount >= HOURLY_CAP) return { ok: false, kind: 'hourly' };\n",
+    "to": ""
+  },
+  {
+    "name": "count not saved before the request",
+    "file": "src/app.js",
+    "from": "    await this.persist();\n    if (this.lastSaveFailed) this.saveFailed = true;\n    if (gen !== this.gen) return null;\n",
+    "to": "    if (gen !== this.gen) return null;\n"
+  },
+  {
+    "name": "hour not counted",
+    "file": "src/app.js",
+    "from": "    q.hourCount += 1;\n",
+    "to": ""
+  },
+  {
+    "name": "new Berlin day never starts",
+    "file": "src/app.js",
+    "from": "if (q.day < day) Object.assign(q, { day, count: 0 });",
+    "to": "if (false) Object.assign(q, { day, count: 0 });"
+  },
+  {
+    "name": "new hour never starts",
+    "file": "src/app.js",
+    "from": "if (q.hour < hour) Object.assign(q, { hour, hourCount: 0 });",
+    "to": "if (false) Object.assign(q, { hour, hourCount: 0 });"
+  },
+  {
+    "name": "another key keeps the old count",
+    "file": "src/app.js",
+    "from": "if (!q || q.key !== print) {",
+    "to": "if (!q) {"
+  },
+  {
+    "name": "quota day after tomorrow believed",
+    "file": "src/app.js",
+    "from": "      q.day <= tomorrow &&\n",
+    "to": ""
+  },
+  {
+    "name": "interval not stretched to the budget",
+    "file": "src/app.js",
+    "from": "seconds = Math.max(seconds, daily, hourly);",
+    "to": "seconds = Math.max(seconds, hourly);"
+  },
+  {
+    "name": "refused key sent by the rounds",
+    "file": "src/app.js",
+    "from": "if (this.isRefused() && !this.probing) return 'key_refused';",
+    "to": "if (false) return 'key_refused';"
+  },
+  {
+    "name": "pause not checked before a round",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor() > 0) return 'paused';\n",
+    "to": ""
+  },
+  {
+    "name": "pause not checked before the request",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor() > 0) return { ok: false, kind: 'paused' };\n",
+    "to": ""
+  },
+  {
+    "name": "API_AUTH refused on any status",
+    "file": "src/app.js",
+    "from": "return [401, 403].includes(status) ? { ok: false, kind, status, serverDate } : answer;",
+    "to": "return { ok: false, kind, status, serverDate };"
+  },
+  {
+    "name": "button spacing removed",
+    "file": "src/app.js",
+    "from": "if (last !== null && this.monotonic() - last < REFRESH_MIN * SECOND) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "button reads without a refusal",
+    "file": "src/app.js",
+    "from": "if (!config.key || !this.isRefused() || config.watches.length === 0) {",
+    "to": "if (!config.key || config.watches.length === 0) {"
+  },
+  {
+    "name": "key change keeps the refusal",
+    "file": "src/app.js",
+    "from": "if (this.lastKey !== undefined && this.lastKey !== config.key) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "frozen real-time published",
+    "file": "src/app.js",
+    "from": "if (read.realtimeAt !== null && fresh.at - read.realtimeAt > REALTIME_STALE) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "unconfirmed empty stop published",
+    "file": "src/app.js",
+    "from": "if (read.departures.length === 0 && !this.isConfirmed(watch)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "clock skew not checked",
+    "file": "src/app.js",
+    "from": "if (Math.abs(skew) > CLOCK_SKEW) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "future last attempt believed",
+    "file": "src/app.js",
+    "from": "else if (isTime(last) && last > this.now()) {",
+    "to": "else if (false) {"
+  },
+  {
+    "name": "restart without /data reads at once",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "long pause in /data believed",
+    "file": "src/app.js",
+    "from": "pause.until - wall <= PAUSE_BELIEVED",
+    "to": "true"
+  },
+  {
+    "name": "pause not bounded to 6 h",
+    "file": "src/app.js",
+    "from": "duration = Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, duration));",
+    "to": "duration = Math.max(PAUSE_MIN, duration);"
+  },
+  {
+    "name": "shorter pause replaces a longer one",
+    "file": "src/app.js",
+    "from": "this.pauseUntilMono = Math.max(this.pauseUntilMono ?? 0, mono + duration);",
+    "to": "this.pauseUntilMono = mono + duration;"
+  },
+  {
+    "name": "quota pause not doubled",
+    "file": "src/app.js",
+    "from": "duration = QUOTA_PAUSE_FIRST * 2 ** (pause.levelQuota - 1);",
+    "to": "duration = QUOTA_PAUSE_FIRST;"
+  },
+  {
+    "name": "merge keeps the smaller count",
+    "file": "src/app.js",
+    "from": "count: Math.max(count(mem.quota, before), count(file.quota, print)),",
+    "to": "count: count(mem.quota, before),"
+  },
+  {
+    "name": "merge forgets a refusal seen in memory",
+    "file": "src/app.js",
+    "from": "if (mem.refused && mem.refused === refusedBefore) file.refused = this.refusedPrint(key);",
+    "to": "if (false) file.refused = this.refusedPrint(key);"
+  },
+  {
+    "name": "merge keeps an old refusal of the file",
+    "file": "src/app.js",
+    "from": "else if (this.accepted === key) {",
+    "to": "else if (false) {"
+  },
+  {
+    "name": "ids not saved before the events",
+    "file": "src/app.js",
+    "from": "if (fresh.length > 0) await this.persist();",
+    "to": ""
+  },
+  {
+    "name": "old messages announced",
+    "file": "src/app.js",
+    "from": "if (since.some((t) => at - t <= FRESH_MESSAGE)) fresh.push(message);",
+    "to": "if (since.length > 0) fresh.push(message);"
+  },
+  {
+    "name": "events per read not bounded",
+    "file": "src/app.js",
+    "from": "for (const message of fresh.slice(0, SCENE_EVENTS_PER_READ)) {",
+    "to": "for (const message of fresh) {"
+  },
+  {
+    "name": "first read announces",
+    "file": "src/app.js",
+    "from": "const baseline = !previous || previous.fingerprint !== fingerprint;",
+    "to": "const baseline = false;"
+  },
+  {
+    "name": "unknown stop asked at every round",
+    "file": "src/app.js",
+    "from": "if (this.isMissing(watch, this.monotonic())) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "cancelled departures counted",
+    "file": "src/watch.js",
+    "from": "    if (dep.cancelled) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "line filter ignored",
+    "file": "src/watch.js",
+    "from": "if (lines.size > 0 && !dep.lineKeys.some((key) => lines.has(key))) continue;",
+    "to": ""
+  },
+  {
+    "name": "inactive messages counted",
+    "file": "src/watch.js",
+    "from": "for (const m of board.messages) if (m.active) messages.set(m.id, m);",
+    "to": "for (const m of board.messages) messages.set(m.id, m);"
+  },
+  {
+    "name": "tz not checked",
+    "file": "src/rmv.js",
+    "from": "if (offset !== 0 && offset !== berlinOffset(at)) return null;",
+    "to": ""
+  },
+  {
+    "name": "body not cut",
+    "file": "src/rmv.js",
+    "from": "    if (size > max) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "error text kept",
+    "file": "src/rmv.js",
+    "from": "return typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,39}$/.test(code) ? code : null;",
+    "to": "return typeof code === 'string' ? code : null;"
+  },
+  {
+    "name": "unknown stop read as a server error",
+    "file": "src/rmv.js",
+    "from": "if (STOP_UNKNOWN.test(code)) return 'stop_missing';",
+    "to": ""
+  },
+  {
+    "name": "an unreadable departure is skipped",
+    "file": "src/rmv.js",
+    "from": "if (!departure) return { ok: false, kind: 'unreadable' };",
+    "to": "if (!departure) continue;"
+  },
+  {
+    "name": "unreadable /data overwritten",
+    "file": "src/app.js",
+    "from": "if (!this.loaded || this.storeStatus === 'unreadable') return false;",
+    "to": "if (!this.loaded) return false;"
+  },
+  {
+    "name": "refused print of one label only",
+    "file": "src/app.js",
+    "from": "    return `${part('a')}${part('b')}`;",
+    "to": "    return `${part('a')}${part('a')}`;"
+  }
+]

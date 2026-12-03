@@ -1,61 +1,120 @@
-# Demo Devices Template
+# Rhein-Main Transit (RMV data)
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The **next departures** (S-Bahn, U-Bahn, tram, bus, regional trains) at up to
+four stops of the Rhein-Main-Verkehrsverbund area (Frankfurt, Wiesbaden,
+Darmstadt, Mainz and the rest of Hesse served by the RMV), and the
+**disruption messages** the RMV attaches to them, in Gladys.
+Data source: RMV (Rhein-Main-Verkehrsverbund GmbH).
 
-## What you get
+This integration is unofficial: it is not affiliated with, endorsed nor
+sponsored by the Rhein-Main-Verkehrsverbund, and it is not an official source.
+Check rmv.de or the station displays before you travel. It was **never tested
+with a real key** nor on a real Gladys installation by its author: the RMV API
+was simulated from its published schema (`rest-2.39.xsd`) and from the error
+answers it gives without a valid key.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Get started
 
-## Configuration
+1. **Ask for your personal access key** on the
+   [RMV Open Data page](https://www.rmv.de/s/de/rmv-open-data) (form, with the
+   intended use, e.g. "home automation, departures at my stops"). The key is
+   free, personal and revocable; the RMV may refuse it. Read its
+   [terms of use](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung)
+   (German): among others, the key must never be passed on to anyone, the data
+   serve passenger information only, and a key unused for 180 days is deleted.
+2. **Find the stop ids.** An RMV stop id has 6 to 9 digits (e.g. 3000010 for
+   Frankfurt (Main) Hauptbahnhof). It appears in the address of a stop page of
+   rmv.de, and the location search of the API (`location.name`) gives it.
+3. **Install the integration**, type the key and the ids in its configuration,
+   and save. Open the **Discover** tab and press **Add** on each stop. Its name
+   becomes the RMV name ("Frankfurt (Main) Hauptbahnhof tief (departures)")
+   after the first read, unless you typed one.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+**One device per stop.** A device belongs to a slot and its id: if you type
+another id in a slot, the integration offers a new device; the old one is no
+longer updated and keeps its last values (the configuration page lists it
+under "Not updated any more": delete it in Gladys). Changing the line filter
+keeps the device. The filter takes lines as the RMV names them, comma
+separated: `S8, U4, 51` (a bus line matches by its number or by its name
+"Bus 51").
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## What each device shows
 
-## Actions
+| Feature             | Type    | Content                                                                                                                                               |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next departure      | text    | "S8 → Wiesbaden Hauptbahnhof in 5 min (08:19, +1 min, track 103)"; "now" when it leaves; "timetable, no real-time data" when the RMV has no live time |
+| Following departure | text    | the same for the next one                                                                                                                             |
+| Departures (30 min) | counter | for scenes, e.g. "more than 0"                                                                                                                        |
+| Departures          | text    | "08:14 · S8 → Wiesbaden Hauptbahnhof 5, 20 min · U4 → Enkheim 11 min · 1 cancelled"                                                                   |
+| Disruptions         | counter | the active disruption messages of the stop and of its departures (after the line filter)                                                              |
+| Disruption          | text    | the most important message (lowest RMV priority) and how many more                                                                                    |
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+The times are Frankfurt times, the real-time ones when the RMV has them. Every
+read publishes every value: a departure that is gone becomes "No following
+departure (read 08:16)", never a number left behind. A cancelled departure is
+not a departure: it is counted apart in the summary. A failed, stale or
+unreadable read publishes **nothing** (no 0): the configuration page says why
+and since when. When the real-time data of the RMV has not changed for 15
+minutes (`planRtTs`), nothing is published either.
 
-## Scenes
+The scene trigger **New RMV disruption at a stop** fires once for a message
+seen for the first time at a watched stop, when it started or changed within
+the last 24 hours (the first read only learns the messages already there; 10
+events per read at most).
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## Requests and quotas
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- One request per stop and per read (the disruption messages come in the same
+  answer), one at a time, 2 s apart at least. Read interval: 120 s by default
+  (60 to 900).
+- The terms of use of the RMV allow **600 requests an hour and 5,000 a day**
+  per key. The integration keeps a **daily budget** (4,000 by default, 5,000 at
+  most, setting "Daily budget", for the case where the same key serves
+  something else) and a cap of 540 requests per clock hour. It counts the
+  requests of the Berlin day and hour, writes the counts to `/data` before
+  each request (a restart keeps them), and stretches the read interval when the
+  planned reads would not fit 90 % of the budget (the status says "Reads every
+  N s"). Four stops at 120 s use 2,880 requests a day.
+- If the RMV says the quota of the key is spent (`API_QUOTA`), the reads pause
+  one hour, then two, up to 6 hours. A 429, a server error or an unexpected
+  answer pauses the reads from 1 or 2 minutes, doubled up to 6 hours.
+- If the RMV **refuses the key** (`API_AUTH` with HTTP 401 or 403, or in its
+  answer), nothing is sent with it any more, even after a restart, until you
+  type another key or press **Show the last read / retry the key**, which sends
+  one request with it (60 s at least after the previous one). A success lifts
+  the refusal. Any other HTTP 401 or 403 is not taken as a refusal: it pauses
+  the reads.
+- An unknown stop id (`SVC_LOC`) is said on the configuration page and asked
+  again after 30 minutes; the other stops go on.
+- A restart, a reconnection, a saved configuration that did not change and
+  Discovery never read sooner than the interval. The button reads only to
+  retry a refused key, as said above.
 
-## Dashboard
+## Your key
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The key is kept by Gladys in its database, never shown again, and sent only to
+the RMV (in the address of each request, as the API requires). The integration
+never writes it to its logs, its status nor `/data`; the error text of the RMV,
+which repeats the key, is never kept nor shown. It keeps in `/data` two salted 8-bit prints
+of a refused key (65,536 possible values, shared by countless keys), enough to
+know "another key" after a restart, and a salted 8-bit print of the key beside
+the request counts (256 possible values), to start them again for another key.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The message at the top of the configuration page tells where each stop stands
+and how many requests the key used today. Common messages:
+
+- "The RMV does not know this stop id": check the id; asked again after 30
+  minutes.
+- "No departure has confirmed this stop id yet": the board is empty and no
+  departure was ever seen there; nothing is published until one is.
+- "Differs from the clock of this machine": set the clock of the machine that
+  runs Gladys.
+
+## Terms of use
+
+The data is used under the terms of use of the RMV-Auskunft-API
+(Rhein-Main-Verkehrsverbund GmbH): free of charge, revocable at any time,
+without warranty, for passenger information only, through each user's own
+key from their own Gladys. Data source: RMV.
