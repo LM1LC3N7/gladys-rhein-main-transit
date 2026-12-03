@@ -87,3 +87,7 @@
 ## Next patch
 
 - (none yet)
+
+## Next patch
+
+- Review r2 minors (`_lots/lot26/reviews/rhein-main-transit-r2.md`): rewrite mutants #0, #1, #7 of `scripts/mutants.json` (BADMATCH); a /data `quota` without an integer `count` is read as unreadable for ever (fallback reserve until the file is removed); `adopt` does not take the maximum of `others` between file and memory.
