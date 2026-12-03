@@ -95,3 +95,5 @@
 ## Next patch
 
 - Review r2 minors (`_lots/lot26/reviews/rhein-main-transit-r2.md`): rewrite mutants #0, #1, #7 of `scripts/mutants.json` (BADMATCH); a /data `quota` without an integer `count` is read as unreadable for ever (fallback reserve until the file is removed); `adopt` does not take the maximum of `others` between file and memory.
+
+- Review r3 minors (`_lots/lot26/reviews/rhein-main-transit-r3.md`): a window starting in the skipped hour opens at 03:00, not one hour later as the docs say; outside the window the "Departures (30 min)" and "Disruptions" counts keep their last number, so a "more than 0" scene stays true all night (clear them or mark them stale); merge the two "Next patch" headings.
