@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, readLines, readNumber } from '../src/config.js';
+import { normalizeConfig, readClock, readLines, readNumber } from '../src/config.js';
 import { configErrors } from '../src/i18n.js';
 
 test('defaults; the stops in order', () => {
@@ -97,4 +97,39 @@ test('a refused key or name is named, never echoed; a refused key is no key', ()
   assert.ok(!text.includes('secret'));
   assert.match(text, /Field access_key is not an RMV access key/);
   assert.match(text, /Le champ stop1_name est invalide/);
+});
+
+test('the reading window: both ends HH:MM or none; a refused one reads all day', () => {
+  assert.equal(normalizeConfig({}).window, null);
+  assert.deepEqual(normalizeConfig({ read_from: ' 6:30 ', read_until: '09:00' }).window, {
+    from: 390,
+    until: 540,
+  });
+  assert.deepEqual(normalizeConfig({ read_from: '22:00', read_until: '01:00' }).window, {
+    from: 1320,
+    until: 60,
+  });
+  assert.equal(readClock('00:00'), 0);
+  assert.equal(readClock('23:59'), 1439);
+  for (const [from, to, errors] of [
+    ['24:00', '09:00', ['read_from:window_time']],
+    ['07:60', '09:00', ['read_from:window_time']],
+    ['7h', '9h', ['read_from:window_time', 'read_until:window_time']],
+    ['07:00:00', '09:00', ['read_from:window_time']],
+    ['', '09:00', ['read_from:window_pair']],
+    ['07:00', '', ['read_until:window_pair']],
+    ['07:00', '07:00', ['read_until:window_empty']],
+    ['07:00', 900, ['read_until:window_time']],
+  ]) {
+    const c = normalizeConfig({ read_from: from, read_until: to });
+    assert.equal(c.window, null, `${from}-${to}`);
+    assert.deepEqual(
+      c.errors.map((e) => `${e.field}:${e.code}`),
+      errors,
+      `${from}-${to}`,
+    );
+  }
+  const text = configErrors(normalizeConfig({ read_from: '25:00', read_until: '09:00' }).errors);
+  assert.match(text.en, /Field read_from is not a time HH:MM .*: reads all day/);
+  assert.match(text.fr, /Le champ read_from n'est pas une heure HH:MM/);
 });

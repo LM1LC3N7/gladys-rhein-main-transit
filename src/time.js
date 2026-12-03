@@ -89,3 +89,45 @@ export function berlinHour(ms) {
   // The hour repeated in the fall counts as one: the safe side.
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}`;
 }
+
+/** The minute of the Berlin day at `ms` (0 to 1439). */
+export function berlinMinute(ms) {
+  const p = berlinParts(ms);
+  return p.hour * 60 + p.minute;
+}
+
+/**
+ * Whether `ms` falls in a reading window `{ from, until }` (minutes of the
+ * Berlin day, start included, end excluded; `from > until` passes midnight).
+ * No window: the whole day.
+ */
+export function inWindow(window, ms) {
+  if (!window) return true;
+  const minute = berlinMinute(ms);
+  if (window.from < window.until) return minute >= window.from && minute < window.until;
+  return minute >= window.from || minute < window.until;
+}
+
+/**
+ * The next start of a reading window strictly after `ms`, in UTC ms: the
+ * local time `from` placed with the Berlin rules of its own date (a start in
+ * the hour skipped in spring is read in CET, i.e. one hour later in local
+ * time).
+ */
+export function nextWindowStart(window, ms) {
+  const p = berlinParts(ms);
+  const hour = Math.floor(window.from / 60);
+  const minute = window.from % 60;
+  for (let add = 0; add <= 2; add += 1) {
+    const date = new Date(Date.UTC(p.year, p.month - 1, p.day + add));
+    const start = berlinToUtc(
+      date.getUTCFullYear(),
+      date.getUTCMonth() + 1,
+      date.getUTCDate(),
+      hour,
+      minute,
+    );
+    if (start > ms) return start;
+  }
+  return ms + 24 * 3600 * 1000;
+}

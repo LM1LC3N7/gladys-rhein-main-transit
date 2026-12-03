@@ -1,17 +1,7 @@
 # TODO
 
-## Before announcing (questions for Louis)
+## Before announcing
 
-- [ ] **RMV logo.** The terms (§5 f) ask to name the RMV as the data source "with logo". Gladys shows no logo of a
-      data source on a device; the name, the descriptions and the docs say "Data source: RMV". Adding the RMV logo
-      (press page "Fotos, Grafiken und Logos") to the cover or the docs uses a trademark: Louis decides. Not done.
-- [ ] **Test version to the RMV.** §4 d and §5 g ask the licensee to hand the RMV a working test version, free of
-      charge, before the first use or distribution. Here each user is the licensee with their own key (§4 c: access
-      per user); whether the RMV expects something from the author of the integration is unclear: Louis decides
-      (one e-mail to the RMV Open Data contact, or nothing).
-- [ ] **Polling.** §4 e says "Fahrplanauskünfte nur auf Anfrage" (timetable information on request). A departure
-      board read every 2 minutes for one household's display is one request per need, within the quotas; but the RMV
-      may read it otherwise. An option "read only between HH:MM and HH:MM" would cut the requests further (not done).
 - [ ] Try it with a real key: the answers with a key were only simulated from the schema `rest-2.39.xsd`.
 - [ ] Install it on a real Gladys 5.3+ and add a stop: device creation, texts, the scene trigger.
 - [ ] Turn on "Private vulnerability reporting" (SECURITY.md points there).
@@ -82,6 +72,20 @@
   key; to confirm with the real code. 8 mutants added (51 in all).
 - **Audit**: `ws` 8.23.1 in the lock (advisory GHSA-37g9-w4hg-h9qr on ws < 8.22.3, through the SDK).
 - **Not done in 0.1.0**: `himsearch`, the location search in the configuration, arrivals, journey details.
+- **Decisions of Louis, 2026-12-03** (the three questions of the RMV terms):
+  - **No RMV logo**: only the text mention "Data source: RMV" (§5 f), in the name, the descriptions and the docs.
+  - **No test version sent to the RMV** (§4 d, §5 g): each user is the licensee with their own key (§4 c); the docs
+    (fr/en, README) say that the user, by asking for the key, accepts the RMV Open Data terms and that their
+    obligations are the user's, with a link to the terms page.
+  - **Reading on request** (§4 e): an optional reading window, `read_from` and `read_until` (HH:MM, Berlin time;
+    both empty = all day; end excluded; a window may pass midnight). Outside it no request at all (the check is in
+    `runCycle`, before any round), the devices keep their last values with the time of their read, the status
+    says "Outside the reading window" and they are not said stale; a read as soon as the window opens, never
+    sooner than the interval after the last round. A refused window (one end only, an invalid time, equal ends)
+    is named in the status and reads all day. A start in the hour skipped in spring is read in CET (one hour
+    later). With a window, `plannedInterval` spreads the budget over its length plus one hour (a day of clock
+    change). The button keeps its retry of a refused key outside the window. 13 mutants added (64 in all), all
+    killed.
 - **Base**: the structure and the guards of gladys-chicago-transit 0.1.1 (same author), adapted.
 
 ## Next patch

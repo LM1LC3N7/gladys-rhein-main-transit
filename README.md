@@ -17,9 +17,13 @@ error answers it gives without a valid key (read live on 2026-12-03).
   [RMV Open Data page](https://www.rmv.de/s/de/rmv-open-data). The terms of use
   allow 600 requests an hour and 5,000 a day per key; the integration counts
   its requests per Berlin day and hour, keeps the counts in `/data`, and stays
-  within its own daily budget (4,000 by default) and 540 requests an hour.
+  within its own daily budget (4,000 by default) and 540 requests an hour. An
+  optional reading window (Berlin time, may pass midnight) sends no request
+  outside it.
 - Terms: [Nutzungsbedingungen of the RMV API](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung)
-  (German). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+  (German). Each user holds their own key and, by asking for it, accepts these
+  terms and their obligations. Data source: RMV, named in text (no RMV logo).
+  See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Development
 

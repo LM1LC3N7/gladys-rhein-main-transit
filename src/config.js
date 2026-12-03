@@ -92,6 +92,40 @@ export function readLines(value) {
   return { lines };
 }
 
+/** A Berlin clock time "HH:MM" in minutes of the day: `null` when blank, `undefined` when refused. */
+export function readClock(value) {
+  if (isBlank(value)) return null;
+  if (typeof value !== 'string') return undefined;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return undefined;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return undefined;
+  return hour * 60 + minute;
+}
+
+/**
+ * The optional reading window: both ends or none. A refused window is no
+ * window (the whole day), named in the errors.
+ */
+export function readWindow(raw) {
+  const from = readClock(raw.read_from);
+  const until = readClock(raw.read_until);
+  const errors = [];
+  if (from === undefined) errors.push({ field: 'read_from', code: 'window_time' });
+  if (until === undefined) errors.push({ field: 'read_until', code: 'window_time' });
+  if (errors.length > 0) return { window: null, errors };
+  if (from === null && until === null) return { window: null, errors };
+  if (from === null) return { window: null, errors: [{ field: 'read_from', code: 'window_pair' }] };
+  if (until === null) {
+    return { window: null, errors: [{ field: 'read_until', code: 'window_pair' }] };
+  }
+  if (from === until) {
+    return { window: null, errors: [{ field: 'read_until', code: 'window_empty' }] };
+  }
+  return { window: { from, until }, errors };
+}
+
 function readWatch(raw, slot) {
   const keys = watchKeys(slot);
   const value = raw[keys.id];
@@ -125,6 +159,8 @@ export function normalizeConfig(raw) {
   let dailyBudget = readInteger(source.daily_budget, BUDGET_MIN, BUDGET_MAX, null);
   if (dailyBudget === undefined) errors.push({ field: 'daily_budget', code: 'budget' });
   dailyBudget = dailyBudget ?? BUDGET_DEFAULT;
+  const window = readWindow(source);
+  errors.push(...window.errors);
   const key = readKey(source.access_key);
   if (key === undefined) errors.push({ field: 'access_key', code: 'key_invalid' });
   const watches = [];
@@ -138,6 +174,7 @@ export function normalizeConfig(raw) {
     rmvLanguage,
     refreshSeconds,
     dailyBudget,
+    window: window.window,
     key: key ?? null,
     watches,
     errors,

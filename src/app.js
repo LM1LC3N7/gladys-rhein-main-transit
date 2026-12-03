@@ -67,7 +67,7 @@ import { boardUrl, errorKind, getJson, readBoard } from './rmv.js';
 import { buildDevices, isWatchDevice, watchIds } from './devices.js';
 import { M, configErrors, failure, formatTime, watchLabel } from './i18n.js';
 import { createFileStore } from './store.js';
-import { berlinDay, berlinHour } from './time.js';
+import { berlinDay, berlinHour, inWindow, nextWindowStart } from './time.js';
 import {
   countWithin,
   departureText,
@@ -95,6 +95,9 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}$/;
 /** Counts of the keys used before the current one, kept the same day (A, B, A). */
 const OTHERS_MAX = 4;
+/** A minute of the Berlin day as "HH:MM". */
+const clockText = (minute) =>
+  `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 
 /**
  * One count of /data: `{ bad: true }` when its numbers are out of bounds (the
@@ -318,12 +321,17 @@ export class RmvApp {
   /**
    * The interval of the rounds, in ms: the one configured, stretched when the
    * planned requests would not fit 90 % of the daily budget or of the hourly cap.
+   * With a reading window, only its length is read in a day (one hour more
+   * for a day of clock change).
    */
   plannedInterval(config) {
     let seconds = config.refreshSeconds;
     const perRound = config.watches.length;
     if (perRound > 0 && config.key) {
-      const daily = Math.ceil((86400 * perRound) / (config.dailyBudget * BUDGET_SHARE));
+      const window = config.window;
+      const length = window ? (window.until - window.from + 1440) % 1440 : 1440;
+      const daySeconds = Math.min(86400, (length + (window ? 60 : 0)) * 60);
+      const daily = Math.ceil((daySeconds * perRound) / (config.dailyBudget * BUDGET_SHARE));
       const hourly = Math.ceil((3600 * perRound) / (HOURLY_CAP * BUDGET_SHARE));
       seconds = Math.max(seconds, daily, hourly);
     }
@@ -783,6 +791,19 @@ export class RmvApp {
     const left = (this.nextDueMono ?? mono0) - mono0;
     if (left > 0) {
       this.scheduleCycle(Math.min(left + 5, this.interval), gen);
+      await this.updateStatus(gen);
+      return;
+    }
+    // Outside the reading window: no request, the devices keep their last
+    // values; the round comes at the start of the window, never sooner than
+    // the interval after the last one.
+    const window = this.config.window;
+    const wall = window ? this.now() : null;
+    if (window && !inWindow(window, wall)) {
+      const start = mono0 + (nextWindowStart(window, wall) - wall);
+      const after = this.lastAttemptMono === null ? start : this.lastAttemptMono + this.interval;
+      this.nextDueMono = Math.max(start, after);
+      this.scheduleCycle(Math.min(this.nextDueMono - mono0 + 5, this.interval), gen);
       await this.updateStatus(gen);
       return;
     }
@@ -1251,6 +1272,9 @@ export class RmvApp {
     const wall = this.now();
     const toWall = (m) => wall + (m - mono);
     const staleAfter = this.staleAfter();
+    // Outside the reading window the last values are kept on purpose: not stale.
+    const outside = !inWindow(config.window, wall);
+    const isStale = (readMono) => !outside && mono - readMono > staleAfter;
     let anyOk = false;
     const paused = this.pausedFor(mono);
     if (paused > 0) {
@@ -1278,6 +1302,20 @@ export class RmvApp {
         `Clé d'accès RMV : ${used} requêtes sur ${config.dailyBudget} aujourd'hui (date de Berlin).`,
       );
     }
+    if (config.window) {
+      const range = `${clockText(config.window.from)}–${clockText(config.window.until)}`;
+      if (outside) {
+        push(
+          `Outside the reading window (${range}, Berlin time): no request to the RMV; the devices keep their last values, with the time of their read.`,
+          `Hors de la plage de lecture (${range}, heure de Berlin) : aucune requête au RMV ; les appareils gardent leurs dernières valeurs, avec l'heure de leur lecture.`,
+        );
+      } else {
+        push(
+          `Reading window ${range} (Berlin time).`,
+          `Plage de lecture ${range} (heure de Berlin).`,
+        );
+      }
+    }
     const why = (f) => {
       const text = { en: failure(f.kind, f.status, 'en'), fr: failure(f.kind, f.status, 'fr') };
       if (f.kind === 'clock' && Number.isFinite(f.detail)) {
@@ -1297,7 +1335,7 @@ export class RmvApp {
       let text;
       if (!dep) text = { en: 'not read yet', fr: 'pas encore lu' };
       else if (dep.ok) {
-        const stale = mono - dep.readMono > staleAfter;
+        const stale = isStale(dep.readMono);
         if (!stale) anyOk = true;
         const next = dep.next
           ? {
@@ -1314,8 +1352,8 @@ export class RmvApp {
         const s =
           dep.lastOkAt !== null
             ? {
-                en: `; last data ${formatTime(dep.lastOkAt, 'en')}${mono - dep.lastOkMono > staleAfter ? ', stale' : ''}, nothing published since`,
-                fr: ` ; dernières données ${formatTime(dep.lastOkAt, 'fr')}${mono - dep.lastOkMono > staleAfter ? ', périmées' : ''}, rien publié depuis`,
+                en: `; last data ${formatTime(dep.lastOkAt, 'en')}${isStale(dep.lastOkMono) ? ', stale' : ''}, nothing published since`,
+                fr: ` ; dernières données ${formatTime(dep.lastOkAt, 'fr')}${isStale(dep.lastOkMono) ? ', périmées' : ''}, rien publié depuis`,
               }
             : { en: '; no data yet', fr: ' ; pas encore de données' };
         text = { en: `${w.en}${s.en}`, fr: `${w.fr}${s.fr}` };

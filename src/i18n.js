@@ -131,6 +131,18 @@ const ERRORS = {
     en: 'must be a whole number between 200 and 5000 (4000 used)',
     fr: 'doit être un nombre entier entre 200 et 5000 (4000 utilisé)',
   },
+  window_time: {
+    en: 'is not a time HH:MM (00:00 to 23:59, Berlin time): reads all day',
+    fr: "n'est pas une heure HH:MM (00:00 à 23:59, heure de Berlin) : lecture toute la journée",
+  },
+  window_pair: {
+    en: 'is empty while the other end of the reading window is set: reads all day',
+    fr: "est vide alors que l'autre bout de la plage de lecture est rempli : lecture toute la journée",
+  },
+  window_empty: {
+    en: 'equals the start of the reading window: reads all day',
+    fr: 'est égal au début de la plage de lecture : lecture toute la journée',
+  },
   key_invalid: {
     en: 'is not an RMV access key (letters, digits and dashes only): not used',
     fr: "n'est pas une clé d'accès RMV (lettres, chiffres et tirets seulement) : non utilisée",

@@ -304,5 +304,83 @@
     "file": "src/app.js",
     "from": "const ofTheStop = result.status === 400 && ['server', 'api_error'].includes(result.kind);",
     "to": "const ofTheStop = false;"
+  },
+  {
+    "name": "reading window not checked before a round",
+    "file": "src/app.js",
+    "from": "    if (window && !inWindow(window, wall)) {\n",
+    "to": "    if (false) {\n"
+  },
+  {
+    "name": "window round armed at its start, not after the interval",
+    "file": "src/app.js",
+    "from": "      this.nextDueMono = Math.max(start, after);\n",
+    "to": "      this.nextDueMono = start;\n"
+  },
+  {
+    "name": "window passing midnight read as one day",
+    "file": "src/time.js",
+    "from": "  return minute >= window.from || minute < window.until;\n",
+    "to": "  return minute >= window.from && minute < window.until;\n"
+  },
+  {
+    "name": "end of the window included",
+    "file": "src/time.js",
+    "from": "  if (window.from < window.until) return minute >= window.from && minute < window.until;\n",
+    "to": "  if (window.from < window.until) return minute >= window.from && minute <= window.until;\n"
+  },
+  {
+    "name": "next window start not strictly later",
+    "file": "src/time.js",
+    "from": "    if (start > ms) return start;\n",
+    "to": "    if (start >= ms) return start;\n"
+  },
+  {
+    "name": "window start in the next day never tried",
+    "file": "src/time.js",
+    "from": "  for (let add = 0; add <= 2; add += 1) {\n",
+    "to": "  for (let add = 0; add <= 0; add += 1) {\n"
+  },
+  {
+    "name": "window equal ends accepted",
+    "file": "src/config.js",
+    "from": "  if (from === until) {\n",
+    "to": "  if (false) {\n"
+  },
+  {
+    "name": "window without start accepted",
+    "file": "src/config.js",
+    "from": "  if (from === null) return { window: null, errors: [{ field: 'read_from', code: 'window_pair' }] };\n",
+    "to": ""
+  },
+  {
+    "name": "window without end accepted",
+    "file": "src/config.js",
+    "from": "  if (until === null) {\n",
+    "to": "  if (false) {\n"
+  },
+  {
+    "name": "hour 24 accepted",
+    "file": "src/config.js",
+    "from": "  if (hour > 23 || minute > 59) return undefined;\n",
+    "to": "  if (hour > 24 || minute > 59) return undefined;\n"
+  },
+  {
+    "name": "interval over the whole day with a window",
+    "file": "src/app.js",
+    "from": "      const length = window ? (window.until - window.from + 1440) % 1440 : 1440;\n",
+    "to": "      const length = 1440;\n"
+  },
+  {
+    "name": "no hour of clock change in the window budget",
+    "file": "src/app.js",
+    "from": "      const daySeconds = Math.min(86400, (length + (window ? 60 : 0)) * 60);\n",
+    "to": "      const daySeconds = Math.min(86400, length * 60);\n"
+  },
+  {
+    "name": "kept values said stale outside the window",
+    "file": "src/app.js",
+    "from": "    const isStale = (readMono) => !outside && mono - readMono > staleAfter;\n",
+    "to": "    const isStale = (readMono) => mono - readMono > staleAfter;\n"
   }
 ]

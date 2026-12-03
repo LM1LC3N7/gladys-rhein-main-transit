@@ -148,6 +148,40 @@
       "max": 5000
     },
     {
+      "key": "read_from",
+      "type": "string",
+      "label": {
+        "en": "Read from (optional)",
+        "fr": "Lire à partir de (facultatif)"
+      },
+      "description": {
+        "en": "Reading window, Berlin time (HH:MM): outside it, no request is sent and the devices keep their last values with the time of their read. Read at once when the window opens. Both empty: all day. A window may pass midnight (e.g. 22:00 to 01:00).",
+        "fr": "Plage de lecture, heure de Berlin (HH:MM) : en dehors, aucune requête n'est envoyée et les appareils gardent leurs dernières valeurs avec l'heure de leur lecture. Lecture immédiate à l'ouverture de la plage. Les deux vides : toute la journée. Une plage peut passer minuit (ex. 22:00 à 01:00)."
+      },
+      "placeholder": {
+        "en": "e.g. 06:00",
+        "fr": "ex. 06:00"
+      },
+      "required": false
+    },
+    {
+      "key": "read_until",
+      "type": "string",
+      "label": {
+        "en": "Read until (optional)",
+        "fr": "Lire jusqu'à (facultatif)"
+      },
+      "description": {
+        "en": "End of the reading window, Berlin time (HH:MM), excluded.",
+        "fr": "Fin de la plage de lecture, heure de Berlin (HH:MM), exclue."
+      },
+      "placeholder": {
+        "en": "e.g. 09:00",
+        "fr": "ex. 09:00"
+      },
+      "required": false
+    },
+    {
       "key": "stop1",
       "type": "section",
       "label": {

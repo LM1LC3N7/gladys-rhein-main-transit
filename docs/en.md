@@ -22,6 +22,9 @@ answers it gives without a valid key.
    [terms of use](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung)
    (German): among others, the key must never be passed on to anyone, the data
    serve passenger information only, and a key unused for 180 days is deleted.
+   **By asking for your key, you accept these terms: their obligations (use,
+   quotas, naming the source, the test version the RMV asks for, etc.) are
+   yours**, as the holder of the key (§4 c: one access per user).
 2. **Find the stop ids.** An RMV stop id has 6 to 9 digits (e.g. 3000010 for
    Frankfurt (Main) Hauptbahnhof). It appears in the address of a stop page of
    rmv.de, and the location search of the API (`location.name`) gives it.
@@ -76,6 +79,17 @@ events per read at most).
   each request (a restart keeps them), and stretches the read interval when the
   planned reads would not fit 90 % of the budget (the status says "Reads every
   N s"). Four stops at 120 s use 2,880 requests a day.
+- **Reading window** (optional, settings "Read from" and "Read until", Berlin
+  time, HH:MM): the terms of the RMV ask for timetable information "on
+  request" (§4 e). Outside the window no request is sent; the devices keep
+  their last values with the time of their read, and the status says "Outside
+  the reading window". A read leaves as soon as the window opens (never less
+  than one interval after the previous one). End excluded; a window may pass
+  midnight (22:00 to 01:00); both empty: all day; only one set, an invalid time
+  or two equal times: refused, named in the status, reads all day. The clock
+  changes follow Berlin time (a window starting in the hour skipped in spring
+  opens one hour later that day). With a window, the daily budget is
+  spread over its length only (plus one hour for the days of clock change).
 - If the RMV says the quota of the key is spent (`API_QUOTA`), the reads pause
   one hour, then two, up to 6 hours. A 429, a server error or an unexpected
   answer pauses the reads from 1 or 2 minutes, doubled up to 6 hours.
@@ -89,7 +103,7 @@ events per read at most).
   again after 30 minutes; the other stops go on.
 - A restart, a reconnection, a saved configuration that did not change and
   Discovery never read sooner than the interval. The button reads only to
-  retry a refused key, as said above.
+  retry a refused key, as said above, also outside the reading window.
 
 ## Your key
 
@@ -118,4 +132,8 @@ and how many requests the key used today. Common messages:
 The data is used under the terms of use of the RMV-Auskunft-API
 (Rhein-Main-Verkehrsverbund GmbH): free of charge, revocable at any time,
 without warranty, for passenger information only, through each user's own
-key from their own Gladys. Data source: RMV.
+key from their own Gladys. Each user holds their own key: by asking for it,
+they accept the
+[RMV Open Data terms](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung),
+and their obligations are theirs. Data source: RMV (a text mention; no logo of
+the RMV is used).

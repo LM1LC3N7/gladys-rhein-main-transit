@@ -125,6 +125,8 @@ test('the configuration matches the code; no key prefixed gladys_; the secret wi
     'rmv_language',
     'refresh_seconds',
     'daily_budget',
+    'read_from',
+    'read_until',
   ];
   for (const slot of STOP_SLOTS) {
     const keys = watchKeys(slot);

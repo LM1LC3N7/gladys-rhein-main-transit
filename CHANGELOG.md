@@ -24,3 +24,10 @@ the notes of the version's GitHub Release.
   stretched to fit them; the pauses the RMV asks for (`API_QUOTA`, 429, 5xx);
   a refused key never sent again until it changes or the button's retry
   succeeds.
+- An optional reading window (settings "Read from" and "Read until", Berlin
+  time, HH:MM, may pass midnight): outside it no request is sent, the devices
+  keep their last values with the time of their read and the status says so;
+  a read as soon as it opens; the daily budget spread over its length.
+- The documentation says that each user, by asking for their key, accepts the
+  RMV Open Data terms and their obligations; the source is named in text
+  ("Data source: RMV"), without the RMV logo.

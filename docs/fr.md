@@ -23,7 +23,10 @@ clé valable.
    [conditions d'utilisation](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung)
    (en allemand) : entre autres, la clé ne doit être transmise à personne, les
    données servent seulement à l'information des voyageurs, et une clé inutilisée
-   pendant 180 jours est supprimée.
+   pendant 180 jours est supprimée. **En demandant votre clé, vous acceptez ces
+   conditions : leurs obligations (usage, quotas, mention de la source, version
+   de test demandée par le RMV, etc.) sont les vôtres**, comme titulaire de la
+   clé (§4 c : un accès par utilisateur).
 2. **Trouvez les identifiants d'arrêt.** Un identifiant d'arrêt RMV a 6 à 9
    chiffres (ex. 3000010 pour Frankfurt (Main) Hauptbahnhof). Il figure dans
    l'adresse d'une page d'arrêt de rmv.de, et la recherche de lieux de l'API
@@ -82,6 +85,19 @@ messages déjà là ; 10 événements par lecture au plus).
   l'intervalle de lecture quand les lectures prévues ne tiendraient pas dans
   90 % du budget (le statut dit « Lectures toutes les N s »). Quatre arrêts à
   120 s font 2 880 requêtes par jour.
+- **Plage de lecture** (facultative, réglages « Lire à partir de » et « Lire
+  jusqu'à », heure de Berlin, HH:MM) : les conditions du RMV demandent des
+  informations horaires « sur demande » (§4 e). En dehors de la plage, aucune
+  requête n'est envoyée ; les appareils gardent leurs dernières valeurs avec
+  l'heure de leur lecture, et le statut dit « Hors de la plage de lecture ».
+  Une lecture part dès l'ouverture de la plage (jamais moins d'un intervalle
+  après la précédente). Fin exclue ; une plage peut passer minuit (22:00 à
+  01:00) ; les deux vides : toute la journée ; une seule remplie, une heure
+  invalide ou deux heures égales : refusée, nommée dans le statut, lecture
+  toute la journée. Les changements d'heure suivent l'heure de Berlin (une
+  plage qui commence dans l'heure sautée au printemps s'ouvre une heure plus tard ce
+  jour-là). Avec une plage, le budget quotidien est réparti sur
+  sa seule durée (plus une heure pour les jours de changement d'heure).
 - Si le RMV dit que le quota de la clé est épuisé (`API_QUOTA`), les lectures
   s'arrêtent une heure, puis deux, jusqu'à 6 heures. Un 429, une erreur du
   serveur ou une réponse inattendue suspendent les lectures de 1 ou 2 minutes,
@@ -97,7 +113,8 @@ messages déjà là ; 10 événements par lecture au plus).
   continuent.
 - Un redémarrage, une reconnexion, une configuration enregistrée sans
   changement et la Découverte ne lisent jamais plus tôt que l'intervalle. Le
-  bouton ne lit que pour réessayer une clé refusée, comme dit plus haut.
+  bouton ne lit que pour réessayer une clé refusée, comme dit plus haut,
+  y compris en dehors de la plage de lecture.
 
 ## Votre clé
 
@@ -129,5 +146,8 @@ combien de requêtes la clé a utilisées aujourd'hui. Messages courants :
 Les données sont utilisées selon les conditions d'utilisation de la
 RMV-Auskunft-API (Rhein-Main-Verkehrsverbund GmbH) : gratuites, révocables à
 tout moment, sans garantie, pour l'information des voyageurs seulement, avec la
-clé propre de chaque utilisateur depuis son propre Gladys. Source des
-données : RMV.
+clé propre de chaque utilisateur depuis son propre Gladys. Chaque utilisateur
+est titulaire de sa clé : en la demandant, il accepte les
+[conditions RMV Open Data](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung),
+et leurs obligations sont les siennes. Source des données : RMV (mention texte ;
+aucun logo du RMV n'est utilisé).
