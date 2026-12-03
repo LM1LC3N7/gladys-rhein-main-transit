@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - The next departures at up to four RMV stops (RMV-Auskunft-API, departure
@@ -31,3 +33,6 @@ the notes of the version's GitHub Release.
 - The documentation says that each user, by asking for their key, accepts the
   RMV Open Data terms and their obligations; the source is named in text
   ("Data source: RMV"), without the RMV logo.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/releases/tag/v0.1.1
