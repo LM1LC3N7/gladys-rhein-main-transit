@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
 ### Changed
 
 - Trademark notice: RMV and its logo are trademarks of their respective owner
@@ -38,5 +40,6 @@ the notes of the version's GitHub Release.
   RMV Open Data terms and their obligations; the source is named in text
   ("Data source: RMV"), without the RMV logo.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-rhein-main-transit/releases/tag/v0.1.1
