@@ -151,3 +151,5 @@ est titulaire de sa clé : en la demandant, il accepte les
 [conditions RMV Open Data](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung),
 et leurs obligations sont les siennes. Source des données : RMV (mention texte ;
 aucun logo du RMV n'est utilisé).
+
+RMV et son logo sont des marques de leur titulaire. Cette intégration est non officielle, sans lien avec le titulaire de RMV ni approuvée par lui.

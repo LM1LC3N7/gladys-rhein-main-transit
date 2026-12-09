@@ -24,3 +24,5 @@ data is stored in this repository: the test boards are synthetic.
 
 The only runtime dependency is `@gladysassistant/integration-sdk` (Apache-2.0); its license ships in
 `node_modules/@gladysassistant/integration-sdk/LICENSE` of the image.
+
+RMV and its logo are trademarks of their respective owner. This integration is unofficial and is not affiliated with, endorsed or sponsored by the owner of RMV.

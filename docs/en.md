@@ -137,3 +137,5 @@ they accept the
 [RMV Open Data terms](https://www.rmv.de/s/de/rmv-open-data/nutzungsbedingung),
 and their obligations are theirs. Data source: RMV (a text mention; no logo of
 the RMV is used).
+
+RMV and its logo are trademarks of their respective owner. This integration is unofficial and is not affiliated with, endorsed or sponsored by the owner of RMV.

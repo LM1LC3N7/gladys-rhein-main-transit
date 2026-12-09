@@ -43,3 +43,5 @@ The rules of the project are in [CLAUDE.md](CLAUDE.md), the decisions in
 
 Apache-2.0 for the code of this repository. The RMV data read at run time is
 not covered by it (see the notices).
+
+RMV and its logo are trademarks of their respective owner. This integration is unofficial and is not affiliated with, endorsed or sponsored by the owner of RMV.

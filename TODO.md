@@ -87,6 +87,7 @@
     change). The button keeps its retry of a refused key outside the window. 13 mutants added (64 in all), all
     killed.
 - **Base**: the structure and the guards of gladys-chicago-transit 0.1.1 (same author), adapted.
+- No logo: Louis decided 'no logo' at lot 26 (RMV), text mention only. Trademark notice added (2026-12-09); rmv.de unreachable (curl timeout) so the owner could not be read: fallback 'their respective owner'.
 
 ## Next patch
 
